@@ -1,0 +1,231 @@
+{
+  "name": "05 - Global Workflow Error Guardian & Ops Alert Router",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Global Workflow Error Guardian\n\n### How it works\nActs as your centralized Error Workflow inside n8n. Whenever any connected production workflow crashes, this guardian captures the workflow name, failing node, execution URL, and raw stack error, classifies whether it is a transient timeout/rate-limit or a critical failure, fires an immediate Telegram ops alert, and optionally forwards a JSON audit event to an external webhook.\n\n### Setup\n1. Save and activate this workflow first.\n2. Open **Workflow Settings** in your production workflows and select **05 - Global Workflow Error Guardian & Ops Alert Router** under **Error Workflow**.\n3. Attach your **Telegram API** credential to **Send Ops Alert** and set `OPS_TELEGRAM_CHAT_ID`.\n4. Set `ERROR_LOG_WEBHOOK_URL` if you want to archive failures into Supabase, Notion, or Slack (or disable the final HTTP node).\n\n### Customization\nAdjust the regex inside **Format Failure Diagnostics** to add team-specific severity rules.",
+        "height": 430,
+        "width": 440,
+        "color": 4
+      },
+      "id": "50050005-0005-4000-8000-000000000001",
+      "name": "Overview Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -380,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 1. Capture & Classify Failure\nExtracts exact failing node name, error message, execution ID, and assigns `CRITICAL` vs `TRANSIENT` severity.",
+        "height": 340,
+        "width": 620,
+        "color": 7
+      },
+      "id": "50050005-0005-4000-8000-000000000002",
+      "name": "Section Capture Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        100,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 2. Alert & Archive\nNotifies engineering immediately on Telegram and posts structured JSON logs for post-mortem tracking.",
+        "height": 340,
+        "width": 680,
+        "color": 3
+      },
+      "id": "50050005-0005-4000-8000-000000000003",
+      "name": "Section Alert Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        750,
+        140
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "50050005-0005-4000-8000-000000000004",
+      "name": "Global Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        160,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const payload = $input.first().json || {};\nconst workflowName = payload.workflow?.name || 'Unnamed Workflow';\nconst workflowId = payload.workflow?.id || 'unknown';\nconst executionId = payload.execution?.id || 'unknown';\nconst executionUrl = payload.execution?.url || '';\nconst lastNode = payload.execution?.lastNodeExecuted || 'Unknown Node';\nconst errMsg = String(payload.execution?.error?.message || payload.error?.message || 'Unhandled execution error');\n\nconst isTransient = /(429|timeout|ETIMEDOUT|ECONNRESET|rate limit|503|502)/i.test(errMsg);\nconst severity = isTransient ? 'TRANSIENT' : 'CRITICAL';\n\nreturn [{\n  json: {\n    severity,\n    workflowName,\n    workflowId,\n    executionId,\n    executionUrl,\n    lastNode,\n    errorMessage: errMsg.slice(0, 600),\n    capturedAt: new Date().toISOString()\n  }\n}];"
+      },
+      "id": "50050005-0005-4000-8000-000000000005",
+      "name": "Format Failure Diagnostics",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        380,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "is-critical",
+              "leftValue": "={{ $json.severity }}",
+              "rightValue": "CRITICAL",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "50050005-0005-4000-8000-000000000006",
+      "name": "Is Critical Outage?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        590,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $env.OPS_TELEGRAM_CHAT_ID }}",
+        "text": "=n8n {{ $json.severity }} Failure\n\nWorkflow: {{ $json.workflowName }}\nFailed Node: {{ $json.lastNode }}\nExecution ID: {{ $json.executionId }}\nError: {{ $json.errorMessage }}\nInspect: {{ $json.executionUrl }}",
+        "additionalFields": {}
+      },
+      "id": "50050005-0005-4000-8000-000000000007",
+      "name": "Send Critical Ops Alert",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        830,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $env.OPS_TELEGRAM_CHAT_ID }}",
+        "text": "=n8n Transient Warning (Retryable)\n\nWorkflow: {{ $json.workflowName }}\nNode: {{ $json.lastNode }}\nDetails: {{ $json.errorMessage }}",
+        "additionalFields": {}
+      },
+      "id": "50050005-0005-4000-8000-000000000008",
+      "name": "Send Transient Ops Notice",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        830,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.ERROR_LOG_WEBHOOK_URL }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('Format Failure Diagnostics').item.json) }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "50050005-0005-4000-8000-000000000009",
+      "name": "Post to Audit Log Webhook",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1120,
+        310
+      ]
+    }
+  ],
+  "connections": {
+    "Global Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Format Failure Diagnostics",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Failure Diagnostics": {
+      "main": [
+        [
+          {
+            "node": "Is Critical Outage?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Critical Outage?": {
+      "main": [
+        [
+          {
+            "node": "Send Critical Ops Alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Transient Ops Notice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Critical Ops Alert": {
+      "main": [
+        [
+          {
+            "node": "Post to Audit Log Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Transient Ops Notice": {
+      "main": [
+        [
+          {
+            "node": "Post to Audit Log Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

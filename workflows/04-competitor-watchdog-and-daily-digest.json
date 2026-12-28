@@ -1,0 +1,283 @@
+{
+  "name": "04 - Competitor Watchdog & Daily AI Digest",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Competitor Watchdog & Daily Digest\n\n### How it works\nRuns every morning on schedule, fetches multiple competitor RSS or Atom feeds, parses XML entries in pure JavaScript (zero external packages), filters updates published in the last 24 hours, synthesizes key product shifts with an AI Agent, and sends one clean morning summary to Telegram.\n\n### Setup\n1. Open **Target Competitor Feeds** and replace the example RSS/Atom URLs with your competitors' blog or changelog feeds.\n2. Attach your **OpenAI API** credential to **OpenAI Chat Model**.\n3. Attach your **Telegram API** credential to **Send Morning Brief** and set `SALES_TELEGRAM_CHAT_ID`.\n4. Activate the workflow for daily 08:00 runs.\n\n### Customization\nAdjust `hoursWindow` inside **Parse Recent Entries** from `24` to `168` if you prefer a weekly digest instead of daily updates.",
+        "height": 420,
+        "width": 440,
+        "color": 4
+      },
+      "id": "40040004-0004-4000-8000-000000000001",
+      "name": "Overview Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -380,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 1. Feed Schedule & XML Ingestion\nEmits competitor feed URLs and downloads raw XML safely across multiple sources.",
+        "height": 340,
+        "width": 560,
+        "color": 7
+      },
+      "id": "40040004-0004-4000-8000-000000000002",
+      "name": "Section Ingestion Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        100,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 2. Freshness Filter, Synthesis & Delivery\nParses recent RSS/Atom articles, skips empty days, and summarizes actionable insights.",
+        "height": 500,
+        "width": 860,
+        "color": 5
+      },
+      "id": "40040004-0004-4000-8000-000000000003",
+      "name": "Section Synthesis Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        690,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
+        }
+      },
+      "id": "40040004-0004-4000-8000-000000000004",
+      "name": "Daily Morning Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        150,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const feeds = [\n  { competitor: 'n8n Blog', feedUrl: 'https://blog.n8n.io/rss/' },\n  { competitor: 'Vercel Changelog', feedUrl: 'https://vercel.com/atom' }\n];\n\nreturn feeds.map((entry) => ({ json: entry }));"
+      },
+      "id": "40040004-0004-4000-8000-000000000005",
+      "name": "Target Competitor Feeds",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        340,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.feedUrl }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "40040004-0004-4000-8000-000000000006",
+      "name": "Fetch Feed XML",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        530,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const hoursWindow = 24;\nconst cutoffMs = Date.now() - hoursWindow * 60 * 60 * 1000;\nconst sourceMeta = $('Target Competitor Feeds').all();\nconst responses = $input.all();\n\nconst recentUpdates = [];\n\nconst extractTag = (block, tag) => {\n  const regex = new RegExp(`<${tag}[^>]*>([\\\\s\\\\S]*?)<\\\\/${tag}>`, 'i');\n  const match = block.match(regex);\n  if (!match) return '';\n  return match[1].replace(/<!\\[CDATA\\[|\\]\\]>/g, '').replace(/<[^>]+>/g, '').trim();\n};\n\nresponses.forEach((res, idx) => {\n  const competitor = sourceMeta[idx]?.json?.competitor || `Feed ${idx + 1}`;\n  const xml = typeof res.json.data === 'string' ? res.json.data : JSON.stringify(res.json);\n  const blocks = xml.match(/<(item|entry)[\\s\\S]*?<\\/(item|entry)>/gi) || [];\n\n  blocks.slice(0, 10).forEach((block) => {\n    const title = extractTag(block, 'title');\n    const pubRaw = extractTag(block, 'pubDate') || extractTag(block, 'updated') || extractTag(block, 'published');\n    const linkTag = extractTag(block, 'link');\n    const hrefMatch = block.match(/<link[^>]+href=[\"']([^\"']+)[\"']/i);\n    const link = linkTag || (hrefMatch ? hrefMatch[1] : '');\n    const parsedDate = pubRaw ? Date.parse(pubRaw) : NaN;\n\n    if (title && (!Number.isNaN(parsedDate) ? parsedDate >= cutoffMs : false)) {\n      recentUpdates.push({\n        competitor,\n        title,\n        link,\n        publishedAt: new Date(parsedDate).toISOString()\n      });\n    }\n  });\n});\n\nreturn [{\n  json: {\n    updateCount: recentUpdates.length,\n    updatesJson: JSON.stringify(recentUpdates, null, 2)\n  }\n}];"
+      },
+      "id": "40040004-0004-4000-8000-000000000007",
+      "name": "Parse Recent Entries",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        750,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "has-updates",
+              "leftValue": "={{ $json.updateCount }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "larger"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "40040004-0004-4000-8000-000000000008",
+      "name": "Any Fresh Updates?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        950,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Summarize these {{ $json.updateCount }} competitor updates into a clean executive morning brief for Telegram:\n\n{{ $json.updatesJson }}\n\nInclude:\n1. Top 3 key takeaways\n2. Direct links under each relevant competitor\n3. One practical strategic reaction to consider this week",
+        "options": {
+          "systemMessage": "You are a market intelligence analyst. Keep summaries crisp, factual, under 250 words, and avoid filler."
+        }
+      },
+      "id": "40040004-0004-4000-8000-000000000009",
+      "name": "AI Executive Summarizer",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        1170,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "model": "gpt-4o-mini",
+        "options": {
+          "temperature": 0.3
+        }
+      },
+      "id": "40040004-0004-4000-8000-000000000010",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1,
+      "position": [
+        1190,
+        450
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $env.SALES_TELEGRAM_CHAT_ID }}",
+        "text": "=Morning Competitor Digest\n\n{{ $json.output }}",
+        "additionalFields": {}
+      },
+      "id": "40040004-0004-4000-8000-000000000011",
+      "name": "Send Morning Brief",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1430,
+        240
+      ]
+    }
+  ],
+  "connections": {
+    "Daily Morning Schedule": {
+      "main": [
+        [
+          {
+            "node": "Target Competitor Feeds",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Target Competitor Feeds": {
+      "main": [
+        [
+          {
+            "node": "Fetch Feed XML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Feed XML": {
+      "main": [
+        [
+          {
+            "node": "Parse Recent Entries",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Recent Entries": {
+      "main": [
+        [
+          {
+            "node": "Any Fresh Updates?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any Fresh Updates?": {
+      "main": [
+        [
+          {
+            "node": "AI Executive Summarizer",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Executive Summarizer",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Executive Summarizer": {
+      "main": [
+        [
+          {
+            "node": "Send Morning Brief",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

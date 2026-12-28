@@ -1,0 +1,326 @@
+{
+  "name": "03 - Stateful Telegram AI Support & Handoff Bot",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Stateful Telegram AI Support & Handoff Bot\n\n### How it works\nListens for incoming Telegram messages, validates non-empty text updates, maintains isolated per-user conversation history via Window Buffer Memory (`chatId`), replies with helpful business answers, and escalates urgent or human-requested threads directly to an admin Telegram channel.\n\n### Setup\n1. Attach your **Telegram API** bot credential to **Telegram Message Trigger**, **Send Reply to User**, and **Escalate to Admin Channel**.\n2. Attach your **OpenAI API** credential to **OpenAI Chat Model**.\n3. Set `ADMIN_TELEGRAM_CHAT_ID` in n8n variables so escalations reach your support team.\n4. Customize the company FAQ inside the **Support AI Agent** system prompt.\n\n### Customization\nAdd a Vector Store tool or HTTP Request tool to **Support AI Agent** if your bot needs live order lookup or documentation search.",
+        "height": 430,
+        "width": 440,
+        "color": 4
+      },
+      "id": "30030003-0003-4000-8000-000000000001",
+      "name": "Overview Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -380,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 1. Update Filtering & Handoff Detection\nIgnores empty/non-text events and flags keywords like `human`, `support`, `refund`, or `quote` for team visibility.",
+        "height": 340,
+        "width": 640,
+        "color": 7
+      },
+      "id": "30030003-0003-4000-8000-000000000002",
+      "name": "Section Filter Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        100,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 2. Stateful AI Reasoning & Delivery\nKeyed memory keeps each Telegram user's history isolated across up to 10 recent messages.",
+        "height": 500,
+        "width": 780,
+        "color": 5
+      },
+      "id": "30030003-0003-4000-8000-000000000003",
+      "name": "Section Bot Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        770,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "id": "30030003-0003-4000-8000-000000000004",
+      "name": "Telegram Message Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        150,
+        300
+      ],
+      "webhookId": "telegram-ai-support-hook"
+    },
+    {
+      "parameters": {
+        "jsCode": "const update = $input.first().json;\nconst msg = update.message || {};\nconst chatId = msg.chat && msg.chat.id ? String(msg.chat.id) : '';\nconst text = String(msg.text || '').trim();\nconst username = msg.from && msg.from.username ? `@${msg.from.username}` : (msg.from && msg.from.first_name ? msg.from.first_name : 'Guest');\n\nconst escalationKeywords = /\\b(human|agent|representative|refund|billing|urgent|quote|pricing call)\\b/i;\nconst needsHandoff = escalationKeywords.test(text);\n\nreturn [{\n  json: {\n    chatId,\n    text,\n    username,\n    hasText: text.length > 0 && chatId.length > 0,\n    needsHandoff\n  }\n}];"
+      },
+      "id": "30030003-0003-4000-8000-000000000005",
+      "name": "Normalize Telegram Update",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        360,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "has-valid-text",
+              "leftValue": "={{ $json.hasText }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "30030003-0003-4000-8000-000000000006",
+      "name": "Has Valid Text?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        570,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.text }}",
+        "options": {
+          "systemMessage": "You are a concise, helpful customer support and onboarding assistant on Telegram. Answer clearly in 2-4 sentences. Never invent pricing or refund policies you were not given; if a user needs billing help or custom scoping, confirm that a team member has been notified to follow up."
+        }
+      },
+      "id": "30030003-0003-4000-8000-000000000007",
+      "name": "Support AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        830,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "model": "gpt-4o-mini",
+        "options": {
+          "temperature": 0.4
+        }
+      },
+      "id": "30030003-0003-4000-8000-000000000008",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1,
+      "position": [
+        790,
+        500
+      ]
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Normalize Telegram Update').item.json.chatId }}",
+        "contextWindowLength": 10
+      },
+      "id": "30030003-0003-4000-8000-000000000009",
+      "name": "Conversation Buffer Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        980,
+        500
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Normalize Telegram Update').item.json.chatId }}",
+        "text": "={{ $json.output }}",
+        "additionalFields": {}
+      },
+      "id": "30030003-0003-4000-8000-000000000010",
+      "name": "Send Reply to User",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1120,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "handoff-needed",
+              "leftValue": "={{ $('Normalize Telegram Update').item.json.needsHandoff }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "30030003-0003-4000-8000-000000000011",
+      "name": "Needs Human Handoff?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1330,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $env.ADMIN_TELEGRAM_CHAT_ID }}",
+        "text": "=Human Support Requested\n\nUser: {{ $('Normalize Telegram Update').item.json.username }}\nChat ID: {{ $('Normalize Telegram Update').item.json.chatId }}\nMessage: {{ $('Normalize Telegram Update').item.json.text }}",
+        "additionalFields": {}
+      },
+      "id": "30030003-0003-4000-8000-000000000012",
+      "name": "Escalate to Admin Channel",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1550,
+        220
+      ]
+    }
+  ],
+  "connections": {
+    "Telegram Message Trigger": {
+      "main": [
+        [
+          {
+            "node": "Normalize Telegram Update",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Telegram Update": {
+      "main": [
+        [
+          {
+            "node": "Has Valid Text?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Valid Text?": {
+      "main": [
+        [
+          {
+            "node": "Support AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Support AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Conversation Buffer Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Support AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Support AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Send Reply to User",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Reply to User": {
+      "main": [
+        [
+          {
+            "node": "Needs Human Handoff?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Needs Human Handoff?": {
+      "main": [
+        [
+          {
+            "node": "Escalate to Admin Channel",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
