@@ -1,0 +1,243 @@
+{
+  "name": "08 - Supabase pgvector RAG Document Ingestion Pipeline",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Supabase pgvector RAG Ingestion Pipeline\n\n### How it works\nAccepts raw documentation, SOPs, or FAQ text via webhook, splits long documents into overlapping 900-character semantic chunks in pure JavaScript (`150` char overlap), requests vector embeddings from OpenAI `text-embedding-3-small`, upserts chunks directly into a Supabase `documents` table (`pgvector`) via REST API, and returns ingestion telemetry.\n\n### Setup\n1. Create a `documents` table in Supabase with columns: `doc_id` (text), `chunk_index` (int), `source` (text), `content` (text), and `embedding` (`vector(1536)`).\n2. Configure `OPENAI_API_KEY`, `SUPABASE_URL`, and `SUPABASE_SERVICE_ROLE_KEY` in n8n environment variables.\n3. POST `{ \"docId\": \"faq-v1\", \"source\": \"docs\", \"text\": \"...\" }` to **Document Ingest Webhook**.\n\n### Customization\nAdjust `chunkSize` and `overlap` inside **Chunk Document Text** for your retrieval granularity.",
+        "height": 430,
+        "width": 440,
+        "color": 4
+      },
+      "id": "80080008-0008-4000-8000-000000000001",
+      "name": "Overview Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -380,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 1. Deterministic Overlapping Chunking\nSplits incoming text cleanly without cutting mid-word where possible and attaches metadata per chunk.",
+        "height": 340,
+        "width": 540,
+        "color": 7
+      },
+      "id": "80080008-0008-4000-8000-000000000002",
+      "name": "Section Chunk Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        100,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 2. Embedding & Vector Upsert\nCalls OpenAI Embeddings API (`text-embedding-3-small`), formats rows, and persists directly to Supabase REST API.",
+        "height": 340,
+        "width": 840,
+        "color": 5
+      },
+      "id": "80080008-0008-4000-8000-000000000003",
+      "name": "Section Vector Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        670,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "rag-ingest-document",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "80080008-0008-4000-8000-000000000004",
+      "name": "Document Ingest Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        150,
+        300
+      ],
+      "webhookId": "rag-ingest-doc-hook"
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first().json.body ?? $input.first().json ?? {};\nconst docId = String(raw.docId || `doc-${Date.now()}`).trim();\nconst source = String(raw.source || 'manual-upload').trim();\nconst fullText = String(raw.text || raw.content || '').replace(/\\r\\n/g, '\\n').replace(/\\s+/g, ' ').trim();\n\nif (!fullText) {\n  throw new Error('Missing text or content field in payload.');\n}\n\nconst chunkSize = 900;\nconst overlap = 150;\nconst chunks = [];\nlet start = 0;\nlet index = 0;\n\nwhile (start < fullText.length) {\n  let end = Math.min(fullText.length, start + chunkSize);\n  if (end < fullText.length) {\n    const lastSpace = fullText.lastIndexOf(' ', end);\n    if (lastSpace > start + 200) end = lastSpace;\n  }\n  const slice = fullText.slice(start, end).trim();\n  if (slice) {\n    chunks.push({\n      json: {\n        doc_id: docId,\n        chunk_index: index,\n        source,\n        content: slice\n      }\n    });\n    index += 1;\n  }\n  if (end >= fullText.length) break;\n  start = Math.max(0, end - overlap);\n}\n\nreturn chunks;"
+      },
+      "id": "80080008-0008-4000-8000-000000000005",
+      "name": "Chunk Document Text",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        390,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/embeddings",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.OPENAI_API_KEY }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'text-embedding-3-small', input: $json.content }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "80080008-0008-4000-8000-000000000006",
+      "name": "Generate OpenAI Embeddings",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        700,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const chunks = $('Chunk Document Text').all();\nconst embeddings = $input.all();\n\nreturn chunks.map((chunkItem, idx) => {\n  const vec = embeddings[idx]?.json?.data?.[0]?.embedding || [];\n  return {\n    json: {\n      ...chunkItem.json,\n      embedding: vec\n    }\n  };\n});"
+      },
+      "id": "80080008-0008-4000-8000-000000000007",
+      "name": "Attach Embedding Vectors",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        920,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SUPABASE_URL }}/rest/v1/documents",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $env.SUPABASE_SERVICE_ROLE_KEY }}"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.SUPABASE_SERVICE_ROLE_KEY }}"
+            },
+            {
+              "name": "Prefer",
+              "value": "return=representation"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "80080008-0008-4000-8000-000000000008",
+      "name": "Insert Chunk to Supabase",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1130,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"status\": \"indexed\", \"chunksStored\": $items('Attach Embedding Vectors').length, \"docId\": $('Chunk Document Text').first().json.doc_id } }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "80080008-0008-4000-8000-000000000009",
+      "name": "Return Ingest Telemetry",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1350,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Document Ingest Webhook": {
+      "main": [
+        [
+          {
+            "node": "Chunk Document Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chunk Document Text": {
+      "main": [
+        [
+          {
+            "node": "Generate OpenAI Embeddings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate OpenAI Embeddings": {
+      "main": [
+        [
+          {
+            "node": "Attach Embedding Vectors",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Attach Embedding Vectors": {
+      "main": [
+        [
+          {
+            "node": "Insert Chunk to Supabase",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert Chunk to Supabase": {
+      "main": [
+        [
+          {
+            "node": "Return Ingest Telemetry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

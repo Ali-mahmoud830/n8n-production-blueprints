@@ -1,18 +1,27 @@
-# Market Rationale Behind These 5 Templates
+# Market Rationale Behind These 8 Templates
 
-These workflows were selected based on real recurring demand across the n8n Template Library, freelance automation marketplaces, and SaaS operations teams:
+These workflows map directly to the highest-frequency automation requests across freelance marketplaces, agency retainers, and SaaS operations teams:
 
 1. **Speed-to-Lead (`01-ai-lead-qualification-crm-router.json`)**
-   Inbound forms from Typeform, Tally, Webflow, and custom landing pages frequently send inconsistent phone formats, unvalidated emails, and free-text inquiries. Pairing deterministic Code normalization with an LLM scorer solves the highest-ROI sales bottleneck without dropping leads.
+   Inbound webforms frequently contain inconsistent formatting and unvalidated fields. Deterministic JavaScript normalization combined with structured LLM scoring cuts manual triage down to sub-second routing.
 
 2. **Zero-SaaS-Bloat B2B Prospecting (`02-website-to-b2b-lead-enrichment-pipeline.json`)**
-   Many agencies pay hundreds per month for enrichment subscriptions just to summarize a prospect's homepage and extract contact info. Fetching HTML directly, stripping noise in JS, and analyzing the clean text with a lightweight model handles basic research in seconds.
+   Fetching public homepage HTML, stripping script/style noise in JS, and extracting emails plus positioning insights avoids expensive per-seat enrichment subscriptions.
 
-3. **Stateful Support with Escalation (`03-telegram-ai-support-and-lead-bot.json`)**
-   Single-turn bots feel robotic and fail on follow-up questions. Adding Window Buffer Memory keyed by `chatId` plus deterministic escalation triggers gives small teams a 24/7 front desk that knows when to hand off to a human.
+3. **Stateful Telegram Support (`03-telegram-ai-support-and-lead-bot.json`)**
+   Adding keyed Window Buffer Memory plus deterministic keyword escalation gives small teams a 24/7 front desk that knows when to hand off billing or urgent inquiries to a human.
 
 4. **Automated Competitive Intelligence (`04-competitor-watchdog-and-daily-digest.json`)**
-   Checking competitor blogs and release notes manually gets skipped during busy sprints. Pure JavaScript RSS/Atom parsing avoids external scraping services and turns raw XML feeds into a concise morning brief.
+   Pure JavaScript RSS/Atom parsing eliminates external scraping dependencies and transforms raw competitor release feeds into one crisp morning summary.
 
 5. **Production Observability (`05-webhook-error-guardian-and-retry-router.json`)**
-   Most beginners deploy automations without alerting. A global Error Trigger workflow turns n8n from a fragile experiment into dependable production infrastructure.
+   A centralized Error Trigger workflow turns experimental automations into reliable infrastructure by catching silent failures, separating rate-limit transients from critical crashes, and alerting ops immediately.
+
+6. **WhatsApp Business Cloud AI Concierge (`06-whatsapp-cloud-ai-qualifier.json`)**
+   Clinics, real estate agencies, and service businesses across MENA, Europe, and LATAM rely on WhatsApp as their primary sales channel. Pairing Meta Cloud API webhooks with per-number memory automates qualification without losing human escalation.
+
+7. **E-Commerce Order & Cart Recovery (`07-ecommerce-order-ai-recovery.json`)**
+   Online stores leak revenue on abandoned checkouts while needing immediate fulfillment alerts on high-ticket orders. One webhook router handles both paths cleanly.
+
+8. **RAG Knowledge Ingestion (`08-rag-knowledge-chunking-pipeline.json`)**
+   Production AI search depends on clean overlapping chunking (`chunkSize: 900`, `overlap: 150`) and typed `pgvector` storage in Supabase rather than stuffing full PDFs into prompts.
