@@ -122,7 +122,7 @@
       "id": "30030003-0003-4000-8000-000000000007",
       "name": "Support AI Agent",
       "type": "@n8n/n8n-nodes-langchain.agent",
-      "typeVersion": 1.7,
+      "typeVersion": 2,
       "position": [
         830,
         280

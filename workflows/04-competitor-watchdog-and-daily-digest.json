@@ -154,7 +154,7 @@
       "id": "40040004-0004-4000-8000-000000000009",
       "name": "AI Executive Summarizer",
       "type": "@n8n/n8n-nodes-langchain.agent",
-      "typeVersion": 1.7,
+      "typeVersion": 2,
       "position": [
         1170,
         240

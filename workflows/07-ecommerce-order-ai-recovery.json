@@ -137,7 +137,7 @@
       "id": "70070007-0007-4000-8000-000000000008",
       "name": "AI Cart Recovery Writer",
       "type": "@n8n/n8n-nodes-langchain.agent",
-      "typeVersion": 1.7,
+      "typeVersion": 2,
       "position": [
         980,
         400

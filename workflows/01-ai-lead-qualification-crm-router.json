@@ -105,7 +105,7 @@
       "id": "10010001-0001-4000-8000-000000000007",
       "name": "AI Lead Scorer Agent",
       "type": "@n8n/n8n-nodes-langchain.agent",
-      "typeVersion": 1.7,
+      "typeVersion": 2,
       "position": [
         700,
         300
