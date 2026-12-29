@@ -4,9 +4,8 @@
     {
       "parameters": {
         "content": "## Global Workflow Error Guardian\n\n### How it works\nActs as your centralized Error Workflow inside n8n. Whenever any connected production workflow crashes, this guardian captures the workflow name, failing node, execution URL, and raw stack error, classifies whether it is a transient timeout/rate-limit or a critical failure, fires an immediate Telegram ops alert, and optionally forwards a JSON audit event to an external webhook.\n\n### Setup\n1. Save and activate this workflow first.\n2. Open **Workflow Settings** in your production workflows and select **05 - Global Workflow Error Guardian & Ops Alert Router** under **Error Workflow**.\n3. Attach your **Telegram API** credential to **Send Ops Alert** and set `OPS_TELEGRAM_CHAT_ID`.\n4. Set `ERROR_LOG_WEBHOOK_URL` if you want to archive failures into Supabase, Notion, or Slack (or disable the final HTTP node).\n\n### Customization\nAdjust the regex inside **Format Failure Diagnostics** to add team-specific severity rules.",
-        "height": 430,
-        "width": 440,
-        "color": 4
+        "height": 540,
+        "width": 460
       },
       "id": "50050005-0005-4000-8000-000000000001",
       "name": "Overview Note",

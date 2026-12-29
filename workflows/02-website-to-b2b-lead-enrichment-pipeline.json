@@ -4,9 +4,8 @@
     {
       "parameters": {
         "content": "## B2B Website Enrichment & Outreach Drafter\n\n### How it works\nGiven any target company domain or URL, this workflow fetches the public homepage HTML, strips scripts, styles, and tags in pure JavaScript, extracts public contact emails and social links, and uses an AI Agent to summarize positioning, likely operational bottlenecks, and a short human cold-email opener ready for CRM import.\n\n### Setup\n1. Attach your **OpenAI API** credential to **OpenAI Chat Model**.\n2. Edit the sample URL in **Target Company Input** (or swap **Manual Trigger** with a Google Sheets or Airtable trigger for batch runs).\n3. Click **Test workflow** to inspect the structured enrichment record in the final node.\n\n### Customization\nConnect a Google Sheets, HubSpot, or Notion node after **Format CRM Output** to store every enriched prospect automatically.",
-        "height": 410,
-        "width": 440,
-        "color": 4
+        "height": 540,
+        "width": 460
       },
       "id": "20020002-0002-4000-8000-000000000001",
       "name": "Overview Note",
@@ -36,7 +35,7 @@
     {
       "parameters": {
         "content": "### 2. HTML Extraction & AI Research\nExtracts emails, meta description, and visible copy (capped at 6000 chars to keep token cost predictable), then generates a tailored outreach angle.",
-        "height": 500,
+        "height": 520,
         "width": 840,
         "color": 5
       },

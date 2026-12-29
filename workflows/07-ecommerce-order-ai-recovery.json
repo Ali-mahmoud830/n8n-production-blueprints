@@ -4,9 +4,8 @@
     {
       "parameters": {
         "content": "## E-Commerce VIP Order & Cart Recovery\n\n### How it works\nAccepts Shopify, WooCommerce, or custom checkout webhooks, normalizes order value, currency, and line items in JavaScript, and splits paid high-ticket orders (`>= 150`) from abandoned checkouts. VIP orders trigger a Telegram fulfillment alert, while abandoned checkouts receive an AI-generated personalized recovery draft ready for your email or WhatsApp provider.\n\n### Setup\n1. Point your store webhook (or test tool) to **Store Event Webhook**.\n2. Attach your **OpenAI API** credential to **OpenAI Chat Model**.\n3. Attach **Telegram API** to **Send VIP Order Alert** and set `SALES_TELEGRAM_CHAT_ID`.\n\n### Customization\nSwap or extend **Return Event Summary** with Resend, SendGrid, Klaviyo, or WhatsApp Cloud API to dispatch the recovery message automatically.",
-        "height": 420,
-        "width": 440,
-        "color": 4
+        "height": 540,
+        "width": 460
       },
       "id": "70070007-0007-4000-8000-000000000001",
       "name": "Overview Note",
@@ -36,7 +35,7 @@
     {
       "parameters": {
         "content": "### 2. VIP Routing & AI Cart Recovery\nSends high-value paid orders directly to operations and drafts warm, non-pushy checkout recovery messages for abandoned carts.",
-        "height": 500,
+        "height": 520,
         "width": 780,
         "color": 6
       },

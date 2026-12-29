@@ -4,9 +4,8 @@
     {
       "parameters": {
         "content": "## Supabase pgvector RAG Ingestion Pipeline\n\n### How it works\nAccepts raw documentation, SOPs, or FAQ text via webhook, splits long documents into overlapping 900-character semantic chunks in pure JavaScript (`150` char overlap), requests vector embeddings from OpenAI `text-embedding-3-small`, upserts chunks directly into a Supabase `documents` table (`pgvector`) via REST API, and returns ingestion telemetry.\n\n### Setup\n1. Create a `documents` table in Supabase with columns: `doc_id` (text), `chunk_index` (int), `source` (text), `content` (text), and `embedding` (`vector(1536)`).\n2. Configure `OPENAI_API_KEY`, `SUPABASE_URL`, and `SUPABASE_SERVICE_ROLE_KEY` in n8n environment variables.\n3. POST `{ \"docId\": \"faq-v1\", \"source\": \"docs\", \"text\": \"...\" }` to **Document Ingest Webhook**.\n\n### Customization\nAdjust `chunkSize` and `overlap` inside **Chunk Document Text** for your retrieval granularity.",
-        "height": 430,
-        "width": 440,
-        "color": 4
+        "height": 540,
+        "width": 460
       },
       "id": "80080008-0008-4000-8000-000000000001",
       "name": "Overview Note",

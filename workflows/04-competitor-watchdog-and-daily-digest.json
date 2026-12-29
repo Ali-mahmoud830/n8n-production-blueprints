@@ -4,9 +4,8 @@
     {
       "parameters": {
         "content": "## Competitor Watchdog & Daily Digest\n\n### How it works\nRuns every morning on schedule, fetches multiple competitor RSS or Atom feeds, parses XML entries in pure JavaScript (zero external packages), filters updates published in the last 24 hours, synthesizes key product shifts with an AI Agent, and sends one clean morning summary to Telegram.\n\n### Setup\n1. Open **Target Competitor Feeds** and replace the example RSS/Atom URLs with your competitors' blog or changelog feeds.\n2. Attach your **OpenAI API** credential to **OpenAI Chat Model**.\n3. Attach your **Telegram API** credential to **Send Morning Brief** and set `SALES_TELEGRAM_CHAT_ID`.\n4. Activate the workflow for daily 08:00 runs.\n\n### Customization\nAdjust `hoursWindow` inside **Parse Recent Entries** from `24` to `168` if you prefer a weekly digest instead of daily updates.",
-        "height": 420,
-        "width": 440,
-        "color": 4
+        "height": 540,
+        "width": 460
       },
       "id": "40040004-0004-4000-8000-000000000001",
       "name": "Overview Note",
@@ -36,7 +35,7 @@
     {
       "parameters": {
         "content": "### 2. Freshness Filter, Synthesis & Delivery\nParses recent RSS/Atom articles, skips empty days, and summarizes actionable insights.",
-        "height": 500,
+        "height": 520,
         "width": 860,
         "color": 5
       },

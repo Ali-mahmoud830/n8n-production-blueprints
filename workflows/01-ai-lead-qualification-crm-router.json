@@ -4,9 +4,8 @@
     {
       "parameters": {
         "content": "## Inbound AI Lead Qualifier & Router\n\n### How it works\nThis workflow catches incoming form or CRM leads via a POST webhook, normalizes inconsistent names, emails, and phone strings in JavaScript, and evaluates buyer intent using an AI Agent. Leads scoring 70 or above trigger an instant Telegram sales alert and return a `qualified` API payload, while lower-priority leads are acknowledged cleanly without noisy notifications.\n\n### Setup\n1. Attach your **OpenAI API** credential to the **OpenAI Chat Model** node.\n2. Attach your **Telegram API** credential to **Notify Sales on Telegram** and set `SALES_TELEGRAM_CHAT_ID` in n8n variables (or replace the expression with your chat ID).\n3. Copy the **Test URL** from **Inbound Lead Webhook**, click Test Workflow, and POST a sample JSON payload with `name`, `email`, `phone`, `company`, and `message`.\n\n### Customization\nAdjust the score threshold (`70`) inside **Is High-Intent Lead?** or extend the **True** branch with HubSpot, Pipedrive, or Google Sheets.",
-        "height": 420,
-        "width": 440,
-        "color": 4
+        "height": 540,
+        "width": 460
       },
       "id": "10010001-0001-4000-8000-000000000001",
       "name": "Overview Note",
@@ -36,7 +35,7 @@
     {
       "parameters": {
         "content": "### 2. AI Qualification & Parsing\nScores budget fit, urgency, and clarity from 1 to 100 and parses strict JSON with a deterministic fallback.",
-        "height": 500,
+        "height": 520,
         "width": 560,
         "color": 5
       },

@@ -4,9 +4,8 @@
     {
       "parameters": {
         "content": "## WhatsApp Cloud AI Booking & Qualifier\n\n### How it works\nReceives incoming WhatsApp Business Cloud API webhook events, validates and extracts sender phone number and text messages in JavaScript, responds through a stateful AI Agent with per-number conversation memory (`Window Buffer Memory`), posts the reply via Meta Graph API, and notifies your sales team on Telegram whenever a user asks for pricing, booking, or human support.\n\n### Setup\n1. Set Meta webhook callback URL to **WhatsApp Incoming Webhook** (`POST`) and handle your Meta `hub.challenge` GET route or reverse proxy.\n2. Configure `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_ACCESS_TOKEN`, and `SALES_TELEGRAM_CHAT_ID` in n8n environment variables.\n3. Attach your **OpenAI API** credential to **OpenAI Chat Model** and **Telegram API** to **Notify Team on Telegram**.\n\n### Customization\nEdit the system prompt inside **WhatsApp AI Assistant** with your clinic, real estate, or agency booking link and qualifying questions.",
-        "height": 430,
-        "width": 440,
-        "color": 4
+        "height": 540,
+        "width": 460
       },
       "id": "60060006-0006-4000-8000-000000000001",
       "name": "Overview Note",
@@ -36,7 +35,7 @@
     {
       "parameters": {
         "content": "### 2. Stateful Qualification & Graph Reply\nKeeps 10 turns of context per phone number, replies via Meta Graph API, and escalates booking intent.",
-        "height": 500,
+        "height": 520,
         "width": 860,
         "color": 5
       },

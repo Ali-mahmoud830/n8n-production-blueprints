@@ -4,9 +4,8 @@
     {
       "parameters": {
         "content": "## Stateful Telegram AI Support & Handoff Bot\n\n### How it works\nListens for incoming Telegram messages, validates non-empty text updates, maintains isolated per-user conversation history via Window Buffer Memory (`chatId`), replies with helpful business answers, and escalates urgent or human-requested threads directly to an admin Telegram channel.\n\n### Setup\n1. Attach your **Telegram API** bot credential to **Telegram Message Trigger**, **Send Reply to User**, and **Escalate to Admin Channel**.\n2. Attach your **OpenAI API** credential to **OpenAI Chat Model**.\n3. Set `ADMIN_TELEGRAM_CHAT_ID` in n8n variables so escalations reach your support team.\n4. Customize the company FAQ inside the **Support AI Agent** system prompt.\n\n### Customization\nAdd a Vector Store tool or HTTP Request tool to **Support AI Agent** if your bot needs live order lookup or documentation search.",
-        "height": 430,
-        "width": 440,
-        "color": 4
+        "height": 540,
+        "width": 460
       },
       "id": "30030003-0003-4000-8000-000000000001",
       "name": "Overview Note",
@@ -36,7 +35,7 @@
     {
       "parameters": {
         "content": "### 2. Stateful AI Reasoning & Delivery\nKeyed memory keeps each Telegram user's history isolated across up to 10 recent messages.",
-        "height": 500,
+        "height": 520,
         "width": 780,
         "color": 5
       },
