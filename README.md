@@ -8,7 +8,7 @@ Live interactive demos and security/ROI tools: [ai-fullstack-portfolio-ten.verce
 
 ---
 
-## Included Workflows (8 Production Blueprints)
+## Included Workflows (9 Production Blueprints)
 
 | # | Template | Business Problem Solved | Core Nodes | File |
 |---|---|---|---|---|
@@ -20,6 +20,7 @@ Live interactive demos and security/ROI tools: [ai-fullstack-portfolio-ten.verce
 | 06 | **WhatsApp Cloud API AI Booking & Qualifier** | Parses Meta Cloud API webhooks, maintains per-number session memory, replies via Graph API, and alerts sales when booking intent appears. | Webhook, Code, IF, AI Agent, OpenAI, Window Buffer Memory, HTTP Request, Telegram | [06-whatsapp-cloud-ai-qualifier.json](workflows/06-whatsapp-cloud-ai-qualifier.json) |
 | 07 | **E-Commerce VIP Order & Cart Recovery** | Normalizes Shopify/WooCommerce order events, alerts fulfillment on VIP (`>= $150`) orders, and drafts recovery messages for abandoned carts. | Webhook, Code, IF, Telegram, AI Agent, OpenAI, Respond to Webhook | [07-ecommerce-order-ai-recovery.json](workflows/07-ecommerce-order-ai-recovery.json) |
 | 08 | **Supabase pgvector RAG Document Pipeline** | Splits long Markdown/text documents into overlapping 900-char chunks, generates OpenAI `text-embedding-3-small` vectors, and upserts to Supabase REST. | Webhook, Code, HTTP Request (OpenAI + Supabase), Respond to Webhook | [08-rag-knowledge-chunking-pipeline.json](workflows/08-rag-knowledge-chunking-pipeline.json) |
+| 09 | **Automated Freelance Job Radar & Pitch Bot** | Polls the n8n Community Jobs JSON API hourly, deduplicates seen listings, scores skill fit via AI, and dispatches a Telegram alert with a ready pitch. | Schedule Trigger, HTTP Request, Code, AI Agent, OpenAI, IF, Telegram | [09-freelance-job-radar-and-telegram-pitcher.json](workflows/09-freelance-job-radar-and-telegram-pitcher.json) |
 
 ---
 
@@ -56,7 +57,7 @@ None of these templates contain API keys or private IDs. Where environment-level
 
 | Variable | Used In | Description |
 |---|---|---|
-| `SALES_TELEGRAM_CHAT_ID` | `01`, `04`, `06`, `07` | Target Telegram chat, group, or channel ID for lead, VIP order, or digest notifications |
+| `SALES_TELEGRAM_CHAT_ID` | `01`, `04`, `06`, `07`, `09` | Target Telegram chat, group, or channel ID for lead, VIP order, job radar, or digest notifications |
 | `ADMIN_TELEGRAM_CHAT_ID` | `03` | Human escalation channel ID for Telegram support handoffs |
 | `OPS_TELEGRAM_CHAT_ID` | `05` | Engineering/ops channel ID for global failure alerts |
 | `ERROR_LOG_WEBHOOK_URL` | `05` | Optional external endpoint (Supabase, Notion proxy, Slack, or custom logger) |

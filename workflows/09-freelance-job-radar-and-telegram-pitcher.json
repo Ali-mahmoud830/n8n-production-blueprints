@@ -1,0 +1,349 @@
+{
+  "name": "09 - Automated Freelance Job Radar & Ready-Pitch Telegram Bot",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Automated Freelance Job Radar & Pitch Bot\n\n### How it works\nRuns automatically every hour, fetches the official n8n Community Jobs JSON feed, filters out pinned rules and already-notified posts using workflow static memory, downloads each new job's full description and direct apply email or link, scores skill fit from 1 to 100 using an AI Agent (n8n, Next.js, Python, Playwright, Supabase, RAG), and sends you a Telegram alert containing the job link, contact email, and a custom ready-to-send pitch.\n\n### Setup\n1. Attach your **OpenAI API** credential to **OpenAI Chat Model**.\n2. Attach your **Telegram API** credential to **Send Job Alert to Telegram** and set `SALES_TELEGRAM_CHAT_ID` (or replace with your Telegram chat ID).\n3. Click **Execute workflow** once to test the newest listings, then click **Publish** / activate the hourly schedule.\n\n### Customization\nEdit your core skills and portfolio links inside **AI Fit Scorer & Pitch Writer** so every drafted pitch matches your services automatically.",
+        "height": 540,
+        "width": 460
+      },
+      "id": "90090009-0009-4000-8000-000000000001",
+      "name": "Overview Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -420,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 1. Poll & Deduplicate Jobs\nFetches the public n8n Jobs JSON API every hour, skips pinned posts and seen IDs, and downloads full post text plus apply emails.",
+        "height": 340,
+        "width": 840,
+        "color": 7
+      },
+      "id": "90090009-0009-4000-8000-000000000002",
+      "name": "Section Poll Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        80,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 2. AI Fit Scoring & Pitch Generation\nScores each job against your stack, rejects closed rounds, and writes a crisp human pitch ready to copy and send.",
+        "height": 520,
+        "width": 580,
+        "color": 5
+      },
+      "id": "90090009-0009-4000-8000-000000000003",
+      "name": "Section Pitch Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        960,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 3. Filter & Telegram Alert\nOnly jobs scoring 65 or higher reach your Telegram so your phone stays quiet except for high-fit leads.",
+        "height": 360,
+        "width": 500,
+        "color": 6
+      },
+      "id": "90090009-0009-4000-8000-000000000004",
+      "name": "Section Alert Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1580,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 1
+            }
+          ]
+        }
+      },
+      "id": "90090009-0009-4000-8000-000000000005",
+      "name": "Hourly Job Check",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        130,
+        290
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://community.n8n.io/c/jobs/13.json",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "90090009-0009-4000-8000-000000000006",
+      "name": "Fetch n8n Jobs Feed",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        330,
+        290
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\nconst topics = Array.isArray(data.topic_list?.topics) ? data.topic_list.topics : [];\nconst staticData = $getWorkflowStaticData('global');\nif (!Array.isArray(staticData.seenIds)) staticData.seenIds = [];\n\nconst seen = new Set(staticData.seenIds);\nconst cutoffMs = Date.now() - 72 * 60 * 60 * 1000;\n\nconst fresh = topics\n  .filter((t) => {\n    if (t.pinned || t.closed) return false;\n    if (seen.has(t.id)) return false;\n    const created = Date.parse(t.created_at || '');\n    return Number.isNaN(created) ? true : created >= cutoffMs;\n  })\n  .slice(0, 5);\n\nfresh.forEach((t) => staticData.seenIds.push(t.id));\nif (staticData.seenIds.length > 200) {\n  staticData.seenIds = staticData.seenIds.slice(-200);\n}\n\nreturn fresh.map((t) => ({\n  json: {\n    topicId: t.id,\n    title: t.title,\n    topicUrl: `https://community.n8n.io/t/${t.slug}/${t.id}`,\n    detailJsonUrl: `https://community.n8n.io/t/${t.id}.json`,\n    createdAt: t.created_at\n  }\n}));"
+      },
+      "id": "90090009-0009-4000-8000-000000000007",
+      "name": "Filter Unseen Fresh Jobs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        530,
+        290
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.detailJsonUrl }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "90090009-0009-4000-8000-000000000008",
+      "name": "Fetch Job Details",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        290
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nreturn items.map((item) => {\n  const d = item.json || {};\n  const post = Array.isArray(d.post_stream?.posts) ? d.post_stream.posts[0] : {};\n  const html = String(post.cooked || '');\n  const plainText = html\n    .replace(/<[^>]+>/g, ' ')\n    .replace(/&amp;|&nbsp;|&quot;|&#39;/gi, ' ')\n    .replace(/\\s+/g, ' ')\n    .trim()\n    .slice(0, 3500);\n\n  const emails = Array.from(new Set(plainText.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}/g) || []));\n  const links = Array.from(new Set(html.match(/https?:\\/\\/[^\"'\\s<>]+/g) || [])).filter(\n    (u) => !u.includes('community.n8n.io/t/jobs-category-guidelines') && !u.includes('emoji.discourse-cdn')\n  );\n\n  const isFull = /round is full|no longer reviewing|position filled/i.test(plainText);\n\n  return {\n    json: {\n      topicId: d.id,\n      title: d.title || 'Untitled Job',\n      author: post.username || 'unknown',\n      topicUrl: `https://community.n8n.io/t/${d.slug || 'job'}/${d.id}`,\n      applyEmails: emails.join(', ') || 'DM / check post',\n      applyLinks: links.slice(0, 3).join(' | ') || 'None',\n      isFull,\n      description: plainText\n    }\n  };\n});"
+      },
+      "id": "90090009-0009-4000-8000-000000000009",
+      "name": "Extract Contact & Body",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        900,
+        290
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Evaluate this freelance opportunity for Ali Mahmoud (AI & Full-Stack Engineer: n8n workflows, Next.js 15, Python APIs, Playwright web scraping, Telegram/WhatsApp bots, Supabase RLS & pgvector RAG).\nPortfolio: https://ai-fullstack-portfolio-ten.vercel.app\nBlueprints Repo: https://github.com/Ali-mahmoud830/n8n-production-blueprints\nContra (0% fee): https://contra.com/s/OYBvYL3O-custom-n8n-ai-workflows-and-python-api-automation\n\nJob Title: {{ $json.title }}\nApply Email: {{ $json.applyEmails }}\nApply Links: {{ $json.applyLinks }}\nMarked Full/Closed: {{ $json.isFull }}\nDescription: {{ $json.description }}\n\nReturn strict raw JSON only with keys:\n- fitScore (integer 0-100; set 0 if marked full/closed or restricted to non-Egypt physical presence)\n- summary (1-line summary of scope and pay)\n- readyPitch (a natural, concise 90-130 word pitch referencing their exact need plus the relevant portfolio/blueprint links without markdown symbols)",
+        "options": {
+          "systemMessage": "You are a pragmatic freelance opportunity analyst. Filter out closed rounds and mismatched local-only roles. Write grounded, respectful human pitches. Output raw valid JSON only."
+        }
+      },
+      "id": "90090009-0009-4000-8000-000000000010",
+      "name": "AI Fit Scorer & Pitch Writer",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        290
+      ]
+    },
+    {
+      "parameters": {
+        "model": "gpt-4o-mini",
+        "options": {
+          "temperature": 0.3
+        }
+      },
+      "id": "90090009-0009-4000-8000-000000000011",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1,
+      "position": [
+        1140,
+        500
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const jobs = $('Extract Contact & Body').all();\nconst outputs = $input.all();\n\nreturn outputs.map((out, idx) => {\n  const job = jobs[idx]?.json || {};\n  const raw = String(out.json.output || out.json.text || '{}');\n  let parsed = { fitScore: 0, summary: job.title, readyPitch: '' };\n\n  try {\n    const cleaned = raw.replace(/```json|```/gi, '').trim();\n    const m = cleaned.match(/\\{[\\s\\S]*\\}/);\n    if (m) {\n      const c = JSON.parse(m[0]);\n      parsed = {\n        fitScore: Math.min(100, Math.max(0, Number(c.fitScore) || 0)),\n        summary: String(c.summary || job.title),\n        readyPitch: String(c.readyPitch || '')\n      };\n    }\n  } catch (err) {\n    parsed.fitScore = 0;\n  }\n\n  return {\n    json: {\n      ...job,\n      ...parsed\n    }\n  };\n});"
+      },
+      "id": "90090009-0009-4000-8000-000000000012",
+      "name": "Parse Fit Score",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1390,
+        290
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "fit-gte-65",
+              "leftValue": "={{ $json.fitScore }}",
+              "rightValue": 65,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "90090009-0009-4000-8000-000000000013",
+      "name": "Is High-Fit Job?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1620,
+        290
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $env.SALES_TELEGRAM_CHAT_ID }}",
+        "text": "=New Job Match ({{ $json.fitScore }}/100)\n\nTitle: {{ $json.title }}\nSummary: {{ $json.summary }}\nApply Email: {{ $json.applyEmails }}\nApply Link: {{ $json.applyLinks }}\nPost: {{ $json.topicUrl }}\n\nReady-to-Send Pitch:\n{{ $json.readyPitch }}",
+        "additionalFields": {}
+      },
+      "id": "90090009-0009-4000-8000-000000000014",
+      "name": "Send Job Alert to Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1860,
+        230
+      ]
+    }
+  ],
+  "connections": {
+    "Hourly Job Check": {
+      "main": [
+        [
+          {
+            "node": "Fetch n8n Jobs Feed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch n8n Jobs Feed": {
+      "main": [
+        [
+          {
+            "node": "Filter Unseen Fresh Jobs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Unseen Fresh Jobs": {
+      "main": [
+        [
+          {
+            "node": "Fetch Job Details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Job Details": {
+      "main": [
+        [
+          {
+            "node": "Extract Contact & Body",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Contact & Body": {
+      "main": [
+        [
+          {
+            "node": "AI Fit Scorer & Pitch Writer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Fit Scorer & Pitch Writer",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Fit Scorer & Pitch Writer": {
+      "main": [
+        [
+          {
+            "node": "Parse Fit Score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Fit Score": {
+      "main": [
+        [
+          {
+            "node": "Is High-Fit Job?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is High-Fit Job?": {
+      "main": [
+        [
+          {
+            "node": "Send Job Alert to Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
